@@ -152,7 +152,7 @@ IOStructuredGrid::IOStructuredGrid(const Geometry & geom, const Parameters_ & pa
   util::Timer timer(classname(), "IOStructuredGrid");
   oops::Log::trace() << classname() << " constructor starting" << std::endl;
 
-  const std::string mode = (params_.mode.value() != boost::none) ? *params_.mode.value() : "write";
+  const std::string mode = params_.mode.value();
   if (!validMode(mode)) {
     ABORT(validModeMessage(mode));
   }
@@ -372,7 +372,7 @@ void IOStructuredGrid::read(State & x,
     if (rank == 0) oops::Log::info() << s << v << " s" << std::endl;
   };
 
-  const std::string mode = (params_.mode.value() != boost::none) ? *params_.mode.value() : "write";
+  const std::string mode = params_.mode.value();
   if (mode == "write") {
     ABORT("IOStructuredGrid::read(State) called with mode='write'. Use mode='read'.");
   }

@@ -32,7 +32,6 @@
 #include "fv3jedi/IO/Utils/IOBase.h"
 #include "fv3jedi/State/State.h"
 #include "fv3jedi/Utilities/fv3jedi_vertical_remap.h"
-#include "fv3jedi/VariableChange/VariableChange.h"
 
 namespace fv3jedi {
 
@@ -118,17 +117,6 @@ State::State(const Geometry & resol, const State & other)
 
 // -------------------------------------------------------------------------------------------------
 
-State::State(const oops::Variables & vars, const State & other) : State(other)
-{
-  oops::Log::trace() << "State::State (from vars and other) starting" << std::endl;
-  eckit::LocalConfiguration varChangeConfig;
-  VariableChange varChange(varChangeConfig, geom_);
-  varChange.changeVar(*this, vars);
-  oops::Log::trace() << "State::State (from vars and other) done" << std::endl;
-}
-
-// -------------------------------------------------------------------------------------------------
-
 State::State(const State & other)
   : geom_(other.geom_), vars_(other.vars_), time_(other.time_)
 {
@@ -204,6 +192,22 @@ void State::updateFields(const oops::Variables & newVars) {
   vars_ = newVars;
   vars_.sort();
   fv3jedi_state_update_fields_f90(keyState_, geom_.toFortran(), vars_);
+}
+
+// -------------------------------------------------------------------------------------------------
+
+void State::removeFields(const oops::Variables & vars) {
+  oops::Variables newVars(vars_);
+  newVars -= vars;
+  updateFields(newVars);
+}
+
+// -------------------------------------------------------------------------------------------------
+
+void State::addFields(const oops::Variables & vars) {
+  oops::Variables newVars(vars_);
+  newVars += vars;
+  updateFields(newVars);
 }
 
 // -------------------------------------------------------------------------------------------------
@@ -333,7 +337,22 @@ void State::fromFieldSet(const atlas::FieldSet & fset) {
   fv3jedi_state_from_fieldset_f90(keyState_, geom_.toFortran(), vars_, fset.get());
 }
 
-// -----------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
+
+void State::allReduceInPlace(const eckit::mpi::Comm & commEns) {
+  if (commEns.size() <= 1) {
+    return;
+  }
+  // fv3jedi_state_serialize covers the field values only, so the buffer can be summed.
+  const size_t size_fld = this->serialSize() - 3;
+  std::vector<double> buf(size_fld, 0.0);
+  fv3jedi_state_serialize_f90(keyState_, size_fld, buf.data());
+  commEns.allReduceInPlace(buf.data(), buf.size(), eckit::mpi::sum());
+  size_t index = 0;
+  fv3jedi_state_deserialize_f90(keyState_, buf.size(), buf.data(), index);
+}
+
+// -------------------------------------------------------------------------------------------------
 
 size_t State::serialSize() const {
   oops::Log::trace() << "State serialSize starting" << std::endl;

@@ -33,7 +33,7 @@ class IOStructuredGridParameters : public IOParametersBase {
  public:
   // Type of structured grid to write
   oops::Parameter<std::string> outputGridType{"gridtype", "gridtype", "F12", this};
-  oops::OptionalParameter<std::string> mode{"mode", "read/write", this};
+  oops::Parameter<std::string> mode{"mode", "read/write", "write", this};
 
   // Filename of output
   oops::Parameter<std::string> filename{"filename", "filename",

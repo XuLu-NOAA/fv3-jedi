@@ -5,6 +5,9 @@ geometry:
   namelist filename: Data/fv3files/input_lam_cmaq.nml
   akbk: Data/inputs/fv3files/akbk64.nc4
 state test:
+  # fv3-jedi geometries need 6N tasks, so the allReduceInPlace test cannot build its serial
+  # member geometry.
+  skip allreduce test: true
   statefile :
     datetime: 2020-09-03T18:00:00Z
     filetype: fms restart
@@ -45,11 +48,3 @@ state test:
   date: 2020-09-03T18:00:00Z
   norm file: 4000442.2125598933
   tolerance: 1.0e-08
-  construct to variables:
-  - eastward_wind
-  - northward_wind
-  - air_temperature
-  - air_pressure_at_surface
-  - water_vapor_mixing_ratio_wrt_moist_air
-  - cloud_liquid_ice
-  - cloud_liquid_water

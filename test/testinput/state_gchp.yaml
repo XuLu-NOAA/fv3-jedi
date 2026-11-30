@@ -7,6 +7,9 @@ geometry:
   npy: 13
   npz: 72
 state test:
+  # fv3-jedi geometries need 6N tasks, so the allReduceInPlace test cannot build its serial
+  # member geometry.
+  skip allreduce test: true
   statefile:
     datetime: 2021-08-15T03:00:00Z
     filetype: cube sphere history
@@ -40,5 +43,3 @@ state test:
   date: 2021-08-15T03:00:00Z
   norm file: 93.349568287678082
   tolerance: 1.0e-08
-  construct to variables:
-  - air_temperature
