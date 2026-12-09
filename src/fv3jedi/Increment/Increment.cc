@@ -209,11 +209,8 @@ oops::LocalIncrement Increment::getLocal(const GeometryIterator & iter) const {
 
   oops::Variables fieldNames = vars_;
 
-  std::vector<int> varlens(fieldNames.size());
-  for (unsigned int ii = 0; ii < fieldNames.size(); ii++) {
-     // might need to modify if non-npz variables are also used
-     varlens[ii] = npz;
-  }
+  const auto varSizes = geom_.variableSizes(fieldNames);
+  std::vector<int> varlens(varSizes.begin(), varSizes.end());
 
   int lenvalues = std::accumulate(varlens.begin(), varlens.end(), 0);
   std::vector<double> values(lenvalues);
