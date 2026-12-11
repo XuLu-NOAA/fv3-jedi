@@ -159,10 +159,13 @@ class Increment : public util::Printable,
   typedef IncrementWriteParameters WriteParameters_;
 
   void print(std::ostream &) const;
+  void updateVarLens();
   F90inc keyInc_;
   const Geometry & geom_;
   oops::Variables vars_;
   util::DateTime time_;
+  std::vector<int> varlens_;
+  int lenvalues_ = 0;
 };
 // -------------------------------------------------------------------------------------------------
 

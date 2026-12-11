@@ -45,6 +45,7 @@ Increment::Increment(const Geometry & geom, const oops::Variables & vars,
   oops::Log::trace() << "Increment::Increment (from geom, vars and time) starting" << std::endl;
   vars_.sort();
   fv3jedi_increment_create_f90(keyInc_, geom_.toFortran(), vars_, time_);
+  updateVarLens();
   fv3jedi_increment_zero_f90(keyInc_);
   oops::Log::trace() << "Increment::Increment (from geom, vars and time) done" << std::endl;
 }
@@ -54,6 +55,7 @@ Increment::Increment(const Geometry & geom, const Increment & other, const bool 
 {
   oops::Log::trace() << "Increment::Increment (from geom and other) starting" << std::endl;
   fv3jedi_increment_create_f90(keyInc_, geom_.toFortran(), vars_, time_);
+  updateVarLens();
 
   // If both increments have same resolution, then copy instead of interpolating
   if (geom_.isEqual(other.geom_)) {
@@ -100,6 +102,7 @@ Increment::Increment(const Increment & other, const bool copy)
 {
   oops::Log::trace() << "Increment::Increment (from other and bool copy) starting" << std::endl;
   fv3jedi_increment_create_f90(keyInc_, geom_.toFortran(), vars_, time_);
+  updateVarLens();
   if (copy) {
     fv3jedi_increment_copy_f90(keyInc_, other.keyInc_);
   } else {
@@ -136,6 +139,7 @@ void Increment::updateFields(const oops::Variables & newVars) {
   vars_ = newVars;
   vars_.sort();
   fv3jedi_increment_update_fields_f90(keyInc_, geom_.toFortran(), vars_);
+  updateVarLens();
 }
 // -------------------------------------------------------------------------------------------------
 Increment & Increment::operator+=(const Increment & dx) {
@@ -198,26 +202,20 @@ void Increment::random() {
   fv3jedi_increment_random_f90(keyInc_);
 }
 // -------------------------------------------------------------------------------------------------
+void Increment::updateVarLens() {
+  const auto varSizes = geom_.variableSizes(vars_);
+  varlens_.assign(varSizes.begin(), varSizes.end());
+  lenvalues_ = std::accumulate(varlens_.begin(), varlens_.end(), 0);
+}
+// -------------------------------------------------------------------------------------------------
 oops::LocalIncrement Increment::getLocal(const GeometryIterator & iter) const {
-  int ist, iend, jst, jend, kst, kend, npz;
-  fv3jedi_geom_start_end_f90(geom_.toFortran(), ist, iend, jst, jend, kst, kend, npz);
-
-  oops::Variables fieldNames = vars_;
-
-  std::vector<int> varlens(fieldNames.size());
-  for (unsigned int ii = 0; ii < fieldNames.size(); ii++) {
-     // might need to modify if non-npz variables are also used
-     varlens[ii] = npz;
-  }
-
-  int lenvalues = std::accumulate(varlens.begin(), varlens.end(), 0);
-  std::vector<double> values(lenvalues);
+  std::vector<double> values(lenvalues_);
 
   // Get variable values
   fv3jedi_increment_getpoint_f90(keyInc_, iter.toFortran(), values[0],
                                   values.size());
 
-  return oops::LocalIncrement(oops::Variables(fieldNames), values, varlens);
+  return oops::LocalIncrement(vars_, values, varlens_);
 }
 // -------------------------------------------------------------------------------------------------
 void Increment::setLocal(const oops::LocalIncrement & values, const GeometryIterator & iter) {
